@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vocal-Vision — Coach de gymnastique oculaire</title>
+<meta name="description" content="Coach vocal de gymnastique musculaire avec des haltères, entièrement guidé par la voix, pensé pour TalkBack et VoiceOver.">
+<meta name="theme-color" content="#12181B">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<style>
+  :root{
+    --bg:#12181B;
+    --surface:#1C262B;
+    --surface-raised:#243138;
+    --text:#F4EDE4;
+    --text-dim:#B9C4C4;
+    --amber:#E8A33D;
+    --amber-dim:#8A5F22;
+    --sage:#6FB98F;
+    --terracotta:#D9764A;
+    --focus:#8FD3FF;
+    --radius:18px;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+    --sans: -apple-system, "Segoe UI", Roboto, "Noto Sans", Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    line-height:1.5;
+    -webkit-tap-highlight-color:transparent;
+  }
+  h1,h2,h3{font-family:var(--sans); font-weight:800; letter-spacing:-0.01em; margin:0;}
+  button{font-family:inherit;}
+  .visually-hidden{
+    position:absolute; width:1px; height:1px; overflow:hidden;
+    clip:rect(0 0 0 0); white-space:nowrap; border:0; padding:0; margin:-1px;
+  }
+  a, button, [tabindex]{ }
+  button:focus-visible, a:focus-visible, [tabindex]:focus-visible{
+    outline:3px solid var(--focus);
+    outline-offset:3px;
+  }
+  header.top{
+    padding:22px 20px 10px;
+    display:flex; align-items:center; gap:12px;
+  }
+  header.top .eyemark{
+    width:34px;height:34px;flex:0 0 auto;
+  }
+  header.top h1{font-size:1.35rem;}
+  header.top p{margin:2px 0 0; color:var(--text-dim); font-size:0.92rem;}
+  main{padding:8px 20px 140px; max-width:640px; margin:0 auto;}
+
+  /* HOME SCREEN */
+  .intro{
+    background:var(--surface); border-radius:var(--radius);
+    padding:18px 20px; margin:18px 0;
+  }
+  .intro-heading{font-size:1.15rem; margin:0 0 6px;}
+  .intro-text{margin:0; color:var(--text-dim); font-size:0.92rem; line-height:1.5;}
+
+  .routines{
+    list-style:none; margin:0; padding:0;
+    display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(5, auto);
+    grid-auto-flow:column; gap:12px;
+  }
+  .routine-card{
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:4px; width:100%; text-align:center;
+    background:var(--surface); border:2px solid transparent; border-radius:var(--radius);
+    padding:14px 10px; color:var(--text); cursor:pointer;
+    min-height:76px;
+  }
+  .routine-card:hover, .routine-card:active{background:var(--surface-raised);}
+  .routine-card h2{font-size:0.98rem; margin:0; line-height:1.2;}
+  .routine-card.done{background:var(--sage); border-color:var(--sage);}
+  .routine-card.done h2{color:#0B1F14;}
+  .routine-status{
+    font-family:var(--mono); font-size:0.72rem; font-weight:700; letter-spacing:0.06em;
+    text-transform:uppercase; color:#0B1F14;
+  }
+  .daily-summary{
+    text-align:center; color:var(--text-dim); font-size:0.92rem; margin:0 0 16px;
+  }
+
+  /* SESSION SCREEN */
+  .session{display:none;}
+  .session.active{display:block;}
+  .home.hidden{display:none;}
+
+  .session-routine-title{
+    text-align:center; color:var(--amber); font-family:var(--mono);
+    font-size:0.8rem; letter-spacing:0.08em; text-transform:uppercase; margin-bottom:6px;
+    margin-top:30px;
+  }
+  .timer-display{
+    text-align:center; font-family:var(--mono); font-size:4.4rem; font-weight:700;
+    color:var(--sage); margin-top:18px; letter-spacing:0.02em; line-height:1;
+  }
+  .step-text{
+    text-align:center; font-size:1.4rem; font-weight:700; min-height:3.4em;
+    padding:0 6px; margin-top:22px;
+  }
+  .step-progress{
+    text-align:center; color:var(--text-dim); font-family:var(--mono);
+    font-size:0.95rem; margin-top:10px;
+  }
+
+  .controls{
+    position:fixed; left:0; right:0; bottom:0;
+    background:linear-gradient(180deg, rgba(18,24,27,0) 0%, var(--bg) 30%);
+    padding:26px 16px 22px;
+  }
+  .controls-inner{
+    max-width:640px; margin:0 auto; display:grid;
+    grid-template-columns:1fr 1fr; gap:12px;
+  }
+  .controls-inner.home-controls{grid-template-columns:1fr;}
+  .ctrl-btn{
+    border:none; border-radius:16px; padding:18px 10px; font-size:1.05rem; font-weight:700;
+    min-height:64px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .ctrl-btn.primary{background:var(--amber); color:#241705;}
+  .ctrl-btn.secondary{background:var(--surface-raised); color:var(--text);}
+  .ctrl-btn.wide{grid-column:1 / -1;}
+  .ctrl-btn.danger{background:var(--terracotta); color:#2A0E03;}
+  .ctrl-btn:active{filter:brightness(0.92);}
+
+  #liveRegion, #assertiveRegion{ }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <svg class="eyemark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+    <path d="M4 24C4 24 14 10 24 10C34 10 44 24 44 24C44 24 34 38 24 38C14 38 4 24 4 24Z" fill="none" stroke="#E8A33D" stroke-width="3"/>
+    <circle cx="24" cy="24" r="7" fill="#6FB98F"/>
+  </svg>
+  <div>
+    <h1>Vocal-musculation</h1>
+    <p>Votre coach vocal de gymnastique musculaire</p>
+  </div>
+</header>
+
+<main>
+
+  <!-- HOME -->
+  <section class="home" id="homeScreen" aria-label="Accueil, choix de l'exercice">
+
+    <div class="intro">
+      <h2 class="intro-heading">Entraîne-toi</h2>
+      <p class="intro-text">Ces 10 exercices se pratiquent indépendamment, à tout moment de la journée, aussi souvent que vous le souhaitez. Un exercice effectué aujourd'hui apparaît en vert avec la mention « Fait ». Tout se réinitialise le lendemain.</p>
+    </div>
+
+    <p class="daily-summary" id="dailySummary" aria-live="off"></p>
+
+    <ul class="routines" id="routineList"></ul>
+  </section>
+
+  <!-- SESSION -->
+  <section class="session" id="sessionScreen" aria-label="Séance en cours">
+    <p class="session-routine-title" id="sessionRoutineTitle"></p>
+    <p class="timer-display" id="timerDisplay" aria-hidden="true"></p>
+    <p class="step-text" id="stepText" aria-hidden="true"></p>
+    <p class="step-progress" id="stepProgress"></p>
+  </section>
+
+</main>
+
+<div aria-live="polite" class="visually-hidden" id="liveRegion"></div>
+<div aria-live="assertive" class="visually-hidden" id="assertiveRegion"></div>
+
+<div class="controls" id="homeControls">
+  <div class="controls-inner home-controls">
+    <button class="ctrl-btn secondary wide" id="testVoiceBtn">Tester la voix du coach</button>
+  </div>
+</div>
+
+<div class="controls" id="sessionControls" style="display:none;">
+  <div class="controls-inner home-controls">
+    <button class="ctrl-btn primary" id="homeBtn">Les exercices</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- DONNÉES DES SÉANCES ---------- */
+  const ROUTINES = [
+    {
+      id:"Échauffement",
+      title:"Échauffement",
+      description:"Echauffer vos différentes articulations.",
+      duration:"3 min",
+      steps:[
+        {text:"Debout, un pas en avant, un pas en arrière, un pas en avant, un pas en arrière.", duration:20, phase:"hold"},
+        {text:"Secouez vos bras, secouez vos jambes.", duration:20, phase:"hold"},
+        {text:"Faites des rotations des épaules, en avant, en arrère.", duration:20, phase:"hold"},
+        {text:"Faites des rotations des coudes.", duration:20, phase:"hold"},
+        {text:"Faites des rotations de poignets.", duration:20, phase:"hold"},
+        {text:"Frottez vos mains, agitez vos doigts.", duration:20, phase:"hold"},
+        {text:"Faites des rotations du bassin, à gauche, à droite, le reste du corps suit.", duration:20, phase:"hold"},
+        {text:"Pliez les genous, faites des rotations des genous.", duration:20, phase:"hold"},
+        {text:"Faites des rotations des chevilles.", duration:20, phase:"hold"},
+        {text:"A nouveau, secouez votre corps pendant quelques secondes... Voilà, exercice terminé. L'ensemble de votre corps est échauffé.", duration:10, phase:"rest"}
+      ]
+    },
+    {
+      id:"Développé",
+      title:"Développé",
+      description:"Vous prenez un haltère dans chaque main, haltères au dessus de la tête.",
+      duration:"3 min",
+      steps:[
+        {text:"Vous prenez un haltère dans chaque main, vous allez les faire monter et descendre toutes les 5 secondes. Faites plusieurs expirations et inspirations sans forcer.", duration:3, phase:"hold"},
+        {text:"On commence Debout, vous soulevez les haltères jusqu'au-dessus de la tête, les bras tendus montent vers le ciel.", duration:5, phase:"hold"},
+{text:"les bras tendus redescendent lentement.", duration:5, phase:"hold"},
+        {text:"Debout, vous soulevez les haltères jusqu'au-dessus de la tête, les bras tendus montent vers le ciel.", duration:5, phase:"hold"},
+        {text:"les bras tendus redescendent lentement.", duration:5, phase:"hold"},
+        {text:"Debout, vous soulevez les haltères jusqu'au-dessus de la tête, les bras tendus montent vers le ciel.", duration:5, phase:"hold"},
+        {text:"les bras tendus redescendent lentement.", duration:5, phase:"hold"},
+        {text:"Debout, vous soulevez les haltères jusqu'au-dessus de la tête, les bras tendus montent vers le ciel..", duration:5, phase:"hold"},
+        {text:"les bras tendus redescendent lentement.", duration:5, phase:"hold"},
+        {text:"Debout, vous soulevez les haltères jusqu'au-dessus de la tête, les bras tendus montent vers le ciel..", duration:5, phase:"hold"},
+        {text:"les bras tendus redescendent lentement.. Posez les haltères et secouez les bras. Encore quelques secondes... Voilà, exercice terminé.", duration:10, phase:"rest"}
+      ]
+    },
+    {
+      id:"Élévations latérales",
+      title:"Élévations latérales",
+      description:"Vous prenez un haltère dans chaque main, haltères sur les côtés.",
+      duration:"3 min",
+      steps:[
+        {text:"Bras le long du corps, soulevez les haltères sur les côtés jusqu’à hauteur des épaules.", duration:5, phase:"hold"},
+        {text:"Les bras redescendent lentement vers le bassin.", duration:5, phase:"hold"},
+        {text:"Bras le long du corps, soulevez les haltères sur les côtés jusqu’à hauteur des épaules.", duration:5, phase:"hold"},
+        {text:"Les bras redescendent lentement vers le bassin.", duration:5, phase:"hold"},
+        {text:"Bras le long du corps, soulevez les haltères sur les côtés jusqu’à hauteur des épaules.", duration:5, phase:"hold"},
+        {text:"Les bras redescendent lentement vers le bassin.", duration:5, phase:"hold"},
+        {text:"Bras le long du corps, soulevez les haltères sur les côtés jusqu’à hauteur des épaules.", duration:5, phase:"hold"},
+        {text:"Les bras redescendent lentement vers le bassin.", duration:5, phase:"hold"},
+        {text:"Bras le long du corps, soulevez les haltères sur les côtés jusqu’à hauteur des épaules.", duration:5, phase:"hold"},
+        {text:"Les bras redescendent lentement vers le bassin.Posez les haltères et secouez les bras.Encore quelques secondes... Voilà, exercice terminé.", duration:10, phase:"rest"}
+      ]
+    },
+    {
+      id:"Curl fléchir biceps",
+      title:"Curl fléchir biceps",
+      description:"Vous prenez un haltère dans chaque main, fléchir les biceps.",
+      duration:"3 min",
+      steps:[
+        {text:"Bras le long du corps, pliez les coudes pour amener les haltères vers les épaules.", duration:5, phase:"hold"},
+        {text:"Les bras redescendent le long du corps", duration:5, phase:"hold"},
+        {text:"Bras le long du corps, pliez les coudes pour amener les haltères vers les épaules.", duration:5, phase:"hold"},
+        {text:"Les bras redescendent le long du corps", duration:5, phase:"hold"},
+        {text:"Bras le long du corps, pliez les coudes pour amener les haltères vers les épaules.", duration:5, phase:"hold"},
+        {text:"Les bras redescendent le long du corps", duration:5, phase:"hold"},
+ 	{text:"Bras le long du corps, pliez les coudes pour amener les haltères vers les épaules.", duration:5, phase:"hold"},
+        {text:"Les bras redescendent le long du corps", duration:5, phase:"hold"},
+        {text:"Bras le long du corps, pliez les coudes pour amener les haltères vers les épaules.", duration:5, phase:"hold"},
+        {text:"Les bras redescendent le long du corps. Posez les haltères et secouez les bras. Encore quelques secondes... Voilà, exercice terminé.", duration:10, phase:"rest"}
+      ]
+    },
+    {
+      id:"Extension triceps",
+      title:"Extension triceps",
+      description:"Vous prenez un haltère avec les deux mains, fléchir les triceps.",
+      duration:"3 min",
+      steps:[
+        {text:"L'haltère prise à deux mains : levez-le au-dessus de la tête, pliez les coudes pour descendre derrière la tête, et touchez vos épaules", 	duration:5, phase:"hold"},
+        {text:"Revenez à la position de départ lentement", duration:5, phase:"hold"},
+	{text:"L'haltère prise à deux mains : levez-le au-dessus de la tête, pliez les coudes pour descendre derrière la tête, et touchez vos épaules", 	duration:5, phase:"hold"},
+        {text:"Revenez à la position de départ lentement", duration:5, phase:"hold"},
+	{text:"L'haltère prise à deux mains : levez-le au-dessus de la tête, pliez les coudes pour descendre derrière la tête, et touchez vos épaules", 	duration:5, phase:"hold"},
+        {text:"Revenez à la position de départ lentement", duration:5, phase:"hold"},
+	{text:"L'haltère prise à deux mains : levez-le au-dessus de la tête, pliez les coudes pour descendre derrière la tête, et touchez vos épaules", 	duration:5, phase:"hold"},
+        {text:"Revenez à la position de départ lentement", duration:5, phase:"hold"},
+	{text:"L'haltère prise à deux mains : levez-le au-dessus de la tête, pliez les coudes pour descendre derrière la tête, et touchez vos épaules", 	duration:5, phase:"hold"},
+       	{text:"Les bras redescendent le long du corps. Posez les haltères et secouez les bras. Encore quelques secondes... Voilà, exercice terminé.", 	duration:10, phase:"rest"}
+       ]
+    },
+    {
+      id:"squats flexion des jambes",
+      title:"squats flexion des jambes",
+      description:"Vous prenez un haltère avec les deux mains, fléchir les jambes.",
+      duration:"3 min",
+      steps:[
+{text:"Debout, pieds écartés à la largeur des hanches, descendez légèrement (comme pour s’asseoir) en tenant l'haltère à deux mains.", duration:5, phase:"rest"},
+{text:"Remontez lentement et remontez l'haltère le plus haut possible, au dessus de la tête.", duration:5, phase:"hold"},
+{text:"redescendez légèrement (comme pour s’asseoir) en tenant les haltères.", duration:5, phase:"hold"},
+{text:"Remontez lentement et remontez l'haltère le plus haut possible, au dessus de la tête.", duration:5, phase:"hold"},
+{text:"Redescendez légèrement (comme pour s’asseoir) en tenant les haltères.", duration:5, phase:"hold"},
+{text:"Remontez lentement et remontez l'haltère le plus haut possible, au dessus de la tête.", duration:5, phase:"hold"},
+{text:"Redescendez légèrement (comme pour s’asseoir) en tenant les haltères.", duration:5, phase:"hold"},
+{text:"Remontez lentement et remontez l'haltère le plus haut possible, au dessus de la tête.", duration:5, phase:"hold"},
+{text:"Redescendez légèrement (comme pour s’asseoir) en tenant les haltères.", duration:5, phase:"hold"},
+{text:"Remontez lentement et remontez l'haltère le plus haut possible, au dessus de la tête", duration:5, phase:"hold"},
+{text:"Redescendez lentement le long du corps puis posez les haltères et secouez les bras. Encore quelques secondes... Voilà, exercice terminé.", duration:10, phase:"rest"}
+       ]
+    },
+    {
+      id:"Fentes statiques",
+      title:"Fentes statiques",
+      description:"Vous prenez un haltère dans chaque main, un pied devant l'autre.",
+      duration:"3 min",
+      steps:[
+ {text:"Un pied devant, l’autre derrière, pliez les genoux pour descendre légèrement, un haltère à chaque main.", duration:5, phase:"hold"},
+ {text:"Remontez lentement.", duration:5, phase:"hold"},
+ {text:"Pliez à nouveau les genoux pour descendre légèrement", duration:5, phase:"hold"},
+ {text:"Remontez lentement.", duration:5, phase:"hold"},
+ {text:"Un pied devant, l’autre derrière, pliez les genoux pour descendre légèrement, un haltère à chaque main.", duration:5, phase:"hold"},
+ {text:"Remontez lentement.", duration:5, phase:"hold"},
+ {text:"Pliez à nouveau les genoux pour descendre légèrement", duration:5, phase:"rest"},
+ {text:"Remontez lentement.", duration:5, phase:"hold"},
+ {text:"Un pied devant, l’autre derrière, pliez les genoux pour descendre légèrement, un haltère à chaque main.", duration:5, phase:"hold"},
+ {text:"Remontez lentement puis posez les haltères et secouez les bras. Encore quelques secondes... Voilà, exercice terminé.", duration:10, phase:"rest"}
+    ]
+    },
+    {
+      id:"Rowing buste penché",
+      title:"Rowing buste penché",
+      description:"Rowing le buste penché.",
+      duration:"5 min",
+      steps:[
+        {text:"Penchez-vous légèrement en avant, le dos droit, les haltères accompagnent le mouvement vers le sol.", duration:12, phase:"hold"},
+        {text:"Restez penché, le dos droit, remontez les haltères vers les épaules.", duration:20, phase:"hold"},
+        {text:"Redressez-vous lentement.", duration:20, phase:"hold"},
+        {text:"Penchez-vous légèrement en avant, le dos droit, les haltères accompagnent le mouvement vers le sol.", duration:20, phase:"hold"},
+        {text:"Restez penché, le dos droit, remontez les haltères vers les épaules.", duration:20, phase:"hold"},
+        {text:"Redressez-vous lentement.", duration:20, phase:"hold"},
+        {text:"Penchez-vous légèrement en avant, le dos droit, les haltères accompagnent le mouvement vers le sol.", duration:20, phase:"hold"},
+        {text:"Restez penché, le dos droit, remontez les haltères vers les épaules.", duration:14, phase:"hold"},
+        {text:"estez penché, le dos droit, remontez les haltères vers les épaules.", duration:20, phase:"hold"},
+        {text:"Redressez-vous lentement. Encore quelques secondes... Voilà, exercice terminé. Vous pouvez baisser la main.", duration:14, phase:"rest"}
+      ]
+    },
+    {
+      id:"Élévations frontales",
+      title:"Élévations frontales",
+      description:"Élévations frontales.",
+      duration:"3 min",
+      steps:[
+        {text:"Soulevez un haltère devant vous, avec le bras gauche, jusqu’à hauteur des épaules.", duration:20, phase:"hold"},
+        {text:"Soulevez un haltère devant vous, avec le bras droit, jusqu’à hauteur des épaules.", duration:20, phase:"hold"},
+        {text:"Soulevez un haltère devant vous, avec le bras gauche, jusqu’à hauteur des épaules.", duration:20, phase:"hold"},
+        {text:"Soulevez un haltère devant vous, avec le bras droit, jusqu’à hauteur des épaules.", duration:20, phase:"hold"},
+        {text:"Soulevez un haltère devant vous, avec le bras gauche, jusqu’à hauteur des épaules.", duration:20, phase:"hold"},
+        {text:"Soulevez un haltère devant vous, avec le bras droit, jusqu’à hauteur des épaules", duration:20, phase:"hold"},
+        {text:"ESoulevez un haltère devant vous, avec le bras gauche, jusqu’à hauteur des épaules.", duration:20, phase:"hold"},
+        {text:"Soulevez un haltère devant vous, avec le bras droit, jusqu’à hauteur des épaules.", duration:20, phase:"hold"},
+        {text:"Soulevez un haltère devant vous, avec le bras gauche, jusqu’à hauteur des épaules.", duration:20, phase:"hold"},
+        {text:"Soulevez un haltère devant vous, avec le bras droit, jusqu’à hauteur des épaule, eEncore quelques secondes... Voilà, exercice terminé.", duration:15, phase:"rest"}
+      ]
+    },
+    {
+      id:"etirements",
+      title:"Étirements",
+      description:"Chaque articulation est étirée doucement, du cou jusqu'aux orteils.",
+      duration:"5 min",
+      steps:[
+        {text:"Installez-vous debout ou assis, et étirons ensemble chaque articulation, en douceur, sans forcer.", duration:8, phase:"rest"},
+        {text:"Le cou. Faites tourner doucement votre tête, à votre rythme.", duration:30, phase:"hold"},
+        {text:"Les épaules. Faites-les rouler doucement, d'avant en arrière.", duration:30, phase:"hold"},
+        {text:"Les coudes. Faites de petits cercles avec les avant-bras.", duration:30, phase:"hold"},
+        {text:"Les poignets. Faites-les tourner doucement, dans un sens puis dans l'autre.", duration:30, phase:"hold"},
+        {text:"Les doigts. Ouvrez et fermez les mains, puis étirez chaque doigt.", duration:30, phase:"hold"},
+        {text:"Les hanches. Faites de doux mouvements circulaires du bassin.", duration:30, phase:"hold"},
+        {text:"Les genoux. Pliez et dépliez doucement les jambes, en vous tenant si besoin.", duration:30, phase:"hold"},
+        {text:"Les chevilles. Faites-les tourner doucement, dans un sens puis dans l'autre.", duration:30, phase:"hold"},
+        {text:"Les orteils. Recroquevillez-les, puis étirez-les, doucement.", duration:30, phase:"hold"},
+        {text:"Encore quelques secondes... Voilà, exercice terminé. Bien joué pour cet étirement complet.", duration:12, phase:"rest"}
+      ]
+    }
+  ];
+
+  /* ---------- ÉTAT ---------- */
+  const state = {
+    screen:"home",
+    routine:null,
+    stepIndex:0,
+    remaining:0,
+    tickTimer:null,
+    voices:[],
+    frVoice:null,
+    stepToken:0
+  };
+
+  /* ---------- ÉLÉMENTS ---------- */
+  const homeScreen = document.getElementById("homeScreen");
+  const sessionScreen = document.getElementById("sessionScreen");
+  const homeControls = document.getElementById("homeControls");
+  const sessionControls = document.getElementById("sessionControls");
+  const routineList = document.getElementById("routineList");
+  const liveRegion = document.getElementById("liveRegion");
+  const assertiveRegion = document.getElementById("assertiveRegion");
+  const stepTextEl = document.getElementById("stepText");
+  const stepProgressEl = document.getElementById("stepProgress");
+  const timerDisplayEl = document.getElementById("timerDisplay");
+  const sessionRoutineTitleEl = document.getElementById("sessionRoutineTitle");
+  const dailySummaryEl = document.getElementById("dailySummary");
+
+  /* ---------- SYNTHÈSE VOCALE ---------- */
+  function loadVoices(){
+    state.voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+    state.frVoice = state.voices.find(v => v.lang && v.lang.toLowerCase().startsWith("fr")) || null;
+  }
+  if("speechSynthesis" in window){
+    loadVoices();
+    speechSynthesis.onvoiceschanged = loadVoices;
+  }
+
+  function speak(text, onend){
+    if(!("speechSynthesis" in window)){
+      if(onend) onend();
+      return;
+    }
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "fr-FR";
+    if(state.frVoice) utter.voice = state.frVoice;
+    utter.rate = 0.98;
+    utter.pitch = 1.0;
+    let finished = false;
+    let fallbackId = null;
+    function finish(){
+      if(finished) return;
+      finished = true;
+      if(fallbackId) window.clearTimeout(fallbackId);
+      if(onend) onend();
+    }
+    utter.onend = finish;
+    utter.onerror = finish;
+    speechSynthesis.speak(utter);
+
+    // Filet de sécurité : avec TalkBack actif, la voix du lecteur d'écran et celle
+    // de l'application se disputent parfois le canal audio, et l'événement de fin
+    // de lecture ("onend") ne se déclenche alors jamais. On estime la durée de la
+    // phrase et on force la suite après ce délai si "onend" n'a rien dit.
+    const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
+    const estimatedMs = Math.min(Math.max(wordCount * 380 + 1200, 2500), 30000);
+    fallbackId = window.setTimeout(finish, estimatedMs);
+  }
+
+  function announce(text, assertive){
+    (assertive ? assertiveRegion : liveRegion).textContent = "";
+    window.setTimeout(() => {
+      (assertive ? assertiveRegion : liveRegion).textContent = text;
+    }, 30);
+  }
+
+  /* ---------- SONS (métronome / transitions) ---------- */
+  let audioCtx = null;
+  function getAudioCtx(){
+    if(!audioCtx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(AC) audioCtx = new AC();
+    }
+    return audioCtx;
+  }
+  function playTone(freq, dur, vol){
+    const ctx = getAudioCtx();
+    if(!ctx) return;
+    if(ctx.state === "suspended") ctx.resume();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = freq;
+    osc.type = "sine";
+    gain.gain.value = vol || 0.12;
+    osc.connect(gain).connect(ctx.destination);
+    const now = ctx.currentTime;
+    gain.gain.setValueAtTime(gain.gain.value, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.start(now);
+    osc.stop(now + dur);
+  }
+  function tickSound(){ playTone(880, 0.09, 0.10); }
+  function transitionSound(){ playTone(523, 0.22, 0.14); }
+  function endSound(){ playTone(659, 0.35, 0.16); }
+  function completionChime(){
+    // trois notes ascendantes, nettement plus marquées qu'un simple bip d'étape
+    playTone(523, 0.18, 0.16);
+    window.setTimeout(() => playTone(659, 0.18, 0.16), 160);
+    window.setTimeout(() => playTone(784, 0.32, 0.18), 320);
+  }
+
+  /* ---------- PROGRESSION DU JOUR ---------- */
+  function todayKey(){
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  }
+  function loadDaily(){
+    let raw = null;
+    try{ raw = JSON.parse(localStorage.getItem("vv-daily") || "null"); }catch(e){ raw = null; }
+    const today = todayKey();
+    if(!raw || raw.date !== today){
+      raw = {date: today, done:{}}; // nouveau jour (ou premier lancement) : tout est remis à zéro
+      try{ localStorage.setItem("vv-daily", JSON.stringify(raw)); }catch(e){}
+    }
+    return raw;
+  }
+  function markDone(exerciseId){
+    const daily = loadDaily();
+    daily.done[exerciseId] = true;
+    try{ localStorage.setItem("vv-daily", JSON.stringify(daily)); }catch(e){}
+  }
+
+  /* ---------- ÉCRAN D'ACCUEIL ---------- */
+  function renderRoutineList(){
+    const daily = loadDaily();
+    const doneCount = ROUTINES.filter(r => daily.done[r.id]).length;
+    dailySummaryEl.textContent = doneCount === 0
+      ? "Aucun exercice effectué pour l'instant aujourd'hui."
+      : `${doneCount} exercice${doneCount > 1 ? "s" : ""} sur ${ROUTINES.length} effectué${doneCount > 1 ? "s" : ""} aujourd'hui.`;
+
+    routineList.innerHTML = "";
+    ROUTINES.forEach((r) => {
+      const done = !!daily.done[r.id];
+      const li = document.createElement("li");
+      const btn = document.createElement("button");
+      btn.className = "routine-card" + (done ? " done" : "");
+      btn.setAttribute("aria-label", `${r.title}. ${r.description} Durée ${r.duration}.${done ? " Déjà effectué aujourd'hui." : ""}`);
+      btn.innerHTML = `<h2>${r.title}</h2>` + (done ? `<span class="routine-status">Fait</span>` : "");
+      btn.addEventListener("click", () => startRoutine(r));
+      li.appendChild(btn);
+      routineList.appendChild(li);
+    });
+  }
+  renderRoutineList();
+
+  // Message de bienvenue, prononcé une seule fois à l'ouverture de l'application.
+  (function speakWelcome(){
+    const daily = loadDaily();
+    const doneCount = ROUTINES.filter(r => daily.done[r.id]).length;
+    const label = doneCount > 1 ? "exercices effectués" : "exercice effectué";
+    speak(`Vocal-Vision, votre coach vocal de gymnastique oculaire. Il y a ${doneCount} ${label} sur 10.`);
+  })();
+
+  // Si l'application reste ouverte en arrière-plan jusqu'au lendemain, la grille
+  // se remet à jour dès qu'on revient dessus.
+  document.addEventListener("visibilitychange", () => {
+    if(!document.hidden && state.screen === "home") renderRoutineList();
+  });
+
+  document.getElementById("testVoiceBtn").addEventListener("click", () => {
+    speak("Bonjour, je suis votre coach Vocal-Vision. Je vous guiderai pas à pas pendant votre séance de gymnastique oculaire.");
+  });
+
+  /* ---------- MOTEUR DE SÉANCE ---------- */
+  function startRoutine(routine){
+    state.routine = routine;
+    state.stepIndex = 0;
+    state.screen = "session";
+    homeScreen.classList.add("hidden");
+    sessionScreen.classList.add("active");
+    homeControls.style.display = "none";
+    sessionControls.style.display = "block";
+    sessionRoutineTitleEl.textContent = routine.title;
+    announce(`Exercice : ${routine.title}. Il démarre.`, true);
+    playStep(0);
+  }
+
+  function clearTick(){
+    if(state.tickTimer){
+      window.clearInterval(state.tickTimer);
+      state.tickTimer = null;
+    }
+  }
+
+  function playStep(index){
+    clearTick();
+    const myToken = ++state.stepToken; // invalide tout minuteur/callback d'une étape précédente
+    if(index < 0) index = 0;
+    if(index >= state.routine.steps.length){
+      completionChime(); // marque clairement la fin de l'exercice
+      markDone(state.routine.id); // l'exercice est allé jusqu'au bout : son bouton passera en vert
+      const daily = loadDaily();
+      const remaining = Math.max(ROUTINES.length - ROUTINES.filter(r => daily.done[r.id]).length, 0);
+      const msg = remaining === 0
+        ? "Bravo, vous avez fait les dix exercices d'aujourd'hui !"
+        : remaining === 1
+          ? "Bravo, encore un exercice à faire aujourd'hui."
+          : `Bravo, encore ${remaining} exercices à faire aujourd'hui.`;
+      stepTextEl.textContent = msg;
+      announce(msg, true);
+      speak(msg, () => { goHome(); }); // on rentre à l'accueil une fois le message terminé, pas avant
+      return;
+    }
+    state.stepIndex = index;
+    const step = state.routine.steps[index];
+    stepTextEl.textContent = step.text;
+    stepProgressEl.textContent = `Étape ${index+1} sur ${state.routine.steps.length}`;
+
+    announce(step.text, true);
+    transitionSound();
+
+    speak(step.text, () => {
+      if(myToken !== state.stepToken) return; // étape déjà quittée entretemps : callback obsolète, on ignore
+      beginCountdown(step, myToken);
+    });
+  }
+
+  function beginCountdown(step, myToken){
+    clearTick(); // filet de sécurité : jamais deux minuteurs actifs en même temps
+    state.remaining = step.duration;
+    updateTimerDisplay();
+    let elapsed = 0;
+    state.tickTimer = window.setInterval(() => {
+      if(myToken !== state.stepToken){ clearTick(); return; } // étape quittée : on stoppe ce minuteur fantôme
+      elapsed++;
+      state.remaining = Math.max(step.duration - elapsed, 0);
+      updateTimerDisplay();
+      if(step.tick && state.remaining > 0) tickSound();
+      if(state.remaining <= 0){
+        clearTick();
+        endSound();
+        window.setTimeout(() => {
+          if(myToken === state.stepToken) playStep(state.stepIndex + 1);
+        }, 350);
+      }
+    }, 1000);
+  }
+
+  function updateTimerDisplay(){
+    timerDisplayEl.textContent = state.remaining > 0 ? state.remaining + " s" : "";
+  }
+
+  function goHome(){
+    clearTick();
+    state.stepToken++; // invalide tout minuteur ou callback vocal de l'exercice quitté
+    if("speechSynthesis" in window) speechSynthesis.cancel();
+    state.screen = "home";
+    state.routine = null;
+    sessionScreen.classList.remove("active");
+    homeScreen.classList.remove("hidden");
+    homeControls.style.display = "block";
+    sessionControls.style.display = "none";
+    renderRoutineList();
+    announce("Retour à l'accueil.", true);
+  }
+
+  /* ---------- BOUTON TACTILE ---------- */
+  document.getElementById("homeBtn").addEventListener("click", goHome);
+
+  /* ---------- SERVICE WORKER ---------- */
+  if("serviceWorker" in navigator){
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
